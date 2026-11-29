@@ -36,7 +36,7 @@ export interface PlacedProp {
 }
 
 const PROP_MAP = new Map<PropId, (typeof PROP_CATALOG)[number]>(PROP_CATALOG.map((p) => [p.id, p]))
-const PROPS_KEY = 'modular:deskProps.v1'
+const PROPS_KEY = 'modular:deskProps.v2'
 const PROPS_ON_KEY = 'modular:deskPropsOn.v1'
 
 export const PROP_EXTENTS_3D: Record<PropId, { halfW: number; halfD: number; rad: number }> = {
@@ -138,19 +138,14 @@ export function makeCoasterUnderTea(tea: PlacedProp): PlacedProp {
 }
 
 /**
- * Curated studio desk clutter framed cleanly around the 48.4 cm Arturia RackBrute 6U
- * (x in [-27, +27], z in [-16, +5]) and the 26.4 cm Buchla 296t (x in [-14, +13.5], z in [5, 19])
- * on the 128 × 72 cm walnut workbench.
+ * Calm default studio desk setup: mug of tea on coaster to the right, candle to the left
+ * (all other props remain one click away in the SideDrawer picker).
  */
 export function createInitialProps(): PlacedProp[] {
   return [
-    { id: 'succulent', x3d: -36.5, z3d: -4.0, rot: -18 },
-    { id: 'coaster', x3d: 36.5, z3d: -2.0, rot: 6 },
-    { id: 'tea', x3d: 36.5, z3d: -2.0, rot: -24 },
-    { id: 'candle', x3d: -33.5, z3d: 12.5, rot: 14 },
-    { id: 'pencil', x3d: 26.5, z3d: 14.0, rot: 74 },
-    { id: 'die', x3d: 18.8, z3d: 19.2, rot: 28, face: 5 },
-    { id: 'keycap', x3d: -20.5, z3d: 17.8, rot: -14 },
+    { id: 'candle', x3d: -33.5, z3d: 10.5, rot: 14 },
+    { id: 'coaster', x3d: 36.0, z3d: 4.5, rot: 6 },
+    { id: 'tea', x3d: 36.0, z3d: 4.5, rot: -24 },
   ]
 }
 

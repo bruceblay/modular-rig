@@ -13,5 +13,29 @@
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "modular.coolbrb.com"
+        }
+      ],
+      "destination": "https://modular.bruceblay.com/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "modular.coolbrb.com"
+        }
+      ],
+      "destination": "https://modular.bruceblay.com/:path*",
+      "permanent": true
+    }
   ]
 }

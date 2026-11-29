@@ -22,6 +22,18 @@ import {
   type CameraPreset,
   type SurfaceMode,
 } from './scene3d/ModularStudioScene.tsx'
+import {
+  createInitialProps,
+  makeCoasterUnderTea,
+  readPropsEnabled,
+  readSavedProps,
+  saveProps,
+  savePropsEnabled,
+  scatterProps,
+  spawnProp,
+  type PlacedProp,
+  type PropId,
+} from './ui/deskProps.ts'
 import { SideDrawer } from './ui/SideDrawer.tsx'
 
 const SURFACE_KEY = 'modular.surface.v1'
@@ -47,6 +59,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [surface, setSurfaceState] = useState<SurfaceMode>(readSurface)
   const [nightOn, setNightOn] = useState(false)
+  const [wireframeMode, setWireframeMode] = useState(false)
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('desk')
   const [cameraPresetNonce, setCameraPresetNonce] = useState(0)
 
@@ -59,6 +72,11 @@ export default function App() {
   const [cablesVisible, setCablesVisible] = useState(true)
   const [arrangeMode, setArrangeMode] = useState(false)
   const [colorIdx, setColorIdx] = useState(0)
+
+  const [propsOn, setPropsOnState] = useState<boolean>(readPropsEnabled)
+  const [deskProps, setDeskProps] = useState<PlacedProp[]>(() => {
+    return readSavedProps() ?? createInitialProps()
+  })
 
   const [cameraLocked, setCameraLocked] = useState(false)
   const [activeControl, setActiveControl] = useState<ActiveControlReadout | null>(null)
@@ -73,6 +91,60 @@ export default function App() {
     } catch {
       // ignore
     }
+  }, [])
+
+  const setPropsOn = useCallback((on: boolean) => {
+    setPropsOnState(on)
+    savePropsEnabled(on)
+  }, [])
+
+  useEffect(() => {
+    saveProps(deskProps)
+  }, [deskProps])
+
+  const handleToggleProp = useCallback((id: PropId) => {
+    setDeskProps((cur) => {
+      if (cur.some((p) => p.id === id)) return cur.filter((p) => p.id !== id)
+      if (id === 'tea') {
+        const existingCoaster = cur.find((p) => p.id === 'coaster')
+        if (existingCoaster) {
+          return [
+            ...cur,
+            {
+              id: 'tea',
+              x3d: existingCoaster.x3d,
+              z3d: existingCoaster.z3d,
+              rot: Math.round((Math.random() - 0.5) * 28),
+            },
+          ]
+        }
+        const coaster = spawnProp('coaster', cur)
+        const tea: PlacedProp = {
+          id: 'tea',
+          x3d: coaster.x3d,
+          z3d: coaster.z3d,
+          rot: Math.round((Math.random() - 0.5) * 28),
+        }
+        return [...cur, coaster, tea]
+      }
+      if (id === 'coaster') {
+        const teaIdx = cur.findIndex((p) => p.id === 'tea')
+        if (teaIdx >= 0) {
+          const next = cur.slice()
+          next.splice(teaIdx, 0, makeCoasterUnderTea(cur[teaIdx]))
+          return next
+        }
+      }
+      return [...cur, spawnProp(id, cur)]
+    })
+  }, [])
+
+  const handleScatterProps = useCallback(() => {
+    setDeskProps((cur) => scatterProps(cur))
+  }, [])
+
+  const handleClearProps = useCallback(() => {
+    setDeskProps([])
   }, [])
 
   const toggleNight = useCallback(() => {
@@ -149,7 +221,11 @@ export default function App() {
     <HardwareInteractionContext.Provider
       value={{ setCameraLocked, setActiveControl }}
     >
-      <div className={`studio3d ${surface === 'wood' ? 'is-wood' : ''}`}>
+      <div
+        className={`studio3d ${surface === 'wood' ? 'is-wood' : ''} ${
+          wireframeMode ? 'is-wireframe' : ''
+        }`}
+      >
         <ModularStudioScene
           modules={BRUCE_MODULES}
           placements={placements}
@@ -158,11 +234,16 @@ export default function App() {
           arrangeMode={arrangeMode}
           surface={surface}
           nightOn={nightOn}
+          wireframeMode={wireframeMode}
+          propsOn={propsOn}
+          deskProps={deskProps}
           cameraLocked={cameraLocked}
           cameraPreset={cameraPreset}
           cameraPresetNonce={cameraPresetNonce}
           activeCableColor={activeCableColor}
           onToggleNight={toggleNight}
+          onUpdateProps={setDeskProps}
+          onSetCameraLocked={setCameraLocked}
           onCommitPlacements={setPlacements}
           onAddPatchCable={handleAddPatchCable}
           onRemovePatchCable={handleRemovePatchCable}
@@ -213,8 +294,8 @@ export default function App() {
           onClose={() => setDrawerOpen(false)}
           surface={surface}
           onSurface={setSurface}
-          nightOn={nightOn}
-          onNightOn={setNightOn}
+          wireframeMode={wireframeMode}
+          onWireframeMode={setWireframeMode}
           cablesVisible={cablesVisible}
           onCablesVisible={setCablesVisible}
           cableCount={patchCables.length}
@@ -223,7 +304,12 @@ export default function App() {
           arrangeMode={arrangeMode}
           onArrangeMode={setArrangeMode}
           onResetLayout={handleResetLayout}
-          modules={BRUCE_MODULES}
+          propsOn={propsOn}
+          onPropsOn={setPropsOn}
+          deskProps={deskProps}
+          onToggleProp={handleToggleProp}
+          onScatterProps={handleScatterProps}
+          onClearProps={handleClearProps}
         />
       </div>
     </HardwareInteractionContext.Provider>

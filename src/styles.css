@@ -101,6 +101,29 @@ body,
   color: #201c18;
 }
 
+.studio3d.is-wireframe {
+  background: #040806;
+}
+.studio3d.is-wireframe .cam-bar {
+  background: rgb(6 16 10 / 0.8);
+  box-shadow:
+    0 0 0 1px rgb(0 255 102 / 0.28),
+    0 10px 28px -8px rgb(0 0 0 / 0.7);
+}
+.studio3d.is-wireframe .cam-bar button {
+  color: rgb(0 255 102 / 0.68);
+}
+.studio3d.is-wireframe .cam-bar button:hover {
+  color: #00ff66;
+}
+.studio3d.is-wireframe .cam-bar button.on {
+  background: #00ff66;
+  color: #041008;
+}
+.studio3d.is-wireframe .menu-toggle {
+  color: #00ff66;
+}
+
 /* Minimal floating hardware interaction pill */
 .hud-pill {
   position: fixed;
@@ -437,37 +460,42 @@ body,
   line-height: 1.48;
   color: var(--ink-soft);
 }
-.drawer-note.credits-note {
-  margin-top: 0;
-}
-.credit-home {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: rgb(35 35 33 / 0.28);
-  text-underline-offset: 2px;
-}
-.credit-home:hover {
-  text-decoration-color: currentColor;
-}
-.credit-links {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
+
+.prop-picker {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
+  margin-top: 14px;
 }
-.credit-links li {
+.prop-chip {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  background: rgb(35 35 33 / 0.05);
+  font: inherit;
   font-size: 12px;
-}
-.module-list-name {
   font-weight: 500;
+  color: var(--ink-soft);
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.prop-chip:hover {
+  background: rgb(35 35 33 / 0.09);
   color: var(--ink);
 }
-.module-list-meta {
-  font-size: 11px;
-  color: var(--ink-soft);
+.prop-chip.on {
+  border-color: var(--orange);
+  background: #f9f8f4;
+  color: var(--ink);
+}
+.prop-chip img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 1px 2px rgb(40 34 24 / 0.2));
 }

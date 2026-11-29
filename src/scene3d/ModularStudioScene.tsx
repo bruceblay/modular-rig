@@ -6,7 +6,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import knobsWoodUrl from '../assets/knobs-wood.webp'
 import { buildStudioRoom, type StudioRoomRig } from './buildStudioRoom'
+import { DeskPropsLayer } from './DeskPropsLayer.tsx'
 import {
+  createContactShadowTexture,
   createStudioEnvironment,
   createStudioFloorTexture,
   createWoodTablePbrMaps,
@@ -23,6 +25,7 @@ import type {
 } from '../schema/patchCables.ts'
 import type { RackPlacement } from '../schema/rackLayout.ts'
 import { bootFrameDrawn, bootWith3DTextures } from '../ui/boot'
+import type { PlacedProp } from '../ui/deskProps.ts'
 
 export type CameraPreset = 'desk' | 'front' | 'buchla' | 'low' | 'rear'
 export type SurfaceMode = 'studio' | 'wood'
@@ -43,7 +46,6 @@ function createRoundedTopPlane(w: number, d: number, r: number, segs = 8): THREE
   s.quadraticCurveTo(-hw, -hd, -hw + cr, -hd)
   const geo = new THREE.ShapeGeometry(s, segs)
   geo.rotateX(-Math.PI / 2)
-  // Normalize UVs cleanly across [0..1] to match the 16:9 walnut slab map
   const pos = geo.attributes.position
   const uvs = new Float32Array(pos.count * 2)
   for (let i = 0; i < pos.count; i++) {
@@ -62,42 +64,132 @@ function getCameraPose(
 
   if (preset === 'front') {
     return {
-      pos: new THREE.Vector3(0, 24.5, 62 * narrow),
-      target: new THREE.Vector3(0, 20.5, -2.5),
+      pos: new THREE.Vector3(0, 22.0, 62 * narrow),
+      target: new THREE.Vector3(0, 18.0, -2.5),
     }
   }
   if (preset === 'buchla') {
     return {
       pos: new THREE.Vector3(-0.4, 30 * narrow, 38 * narrow),
-      target: new THREE.Vector3(-0.4, 4.5, 11.4),
+      target: new THREE.Vector3(-0.4, 4.0, 11.4),
     }
   }
   if (preset === 'low') {
     return {
-      pos: new THREE.Vector3(34 * narrow, 21, 62 * narrow),
-      target: new THREE.Vector3(-1, 16, 0.5),
+      pos: new THREE.Vector3(34 * narrow, 18.5, 62 * narrow),
+      target: new THREE.Vector3(-1, 13.5, 0.5),
     }
   }
   if (preset === 'rear') {
     return {
-      pos: new THREE.Vector3(-28 * narrow, 34, -64 * narrow),
-      target: new THREE.Vector3(0, 16, -2),
+      pos: new THREE.Vector3(-28 * narrow, 32, -64 * narrow),
+      target: new THREE.Vector3(0, 14, -2),
     }
   }
-  // 'desk' hero POV: editorial studio framing showing full RackBrute 6U, Buchla 296t on walnut desk, and room props
+  // 'desk' hero POV: frames RackBrute 6U, Buchla 296t, desk props, and surrounding studio room
   return {
-    pos: new THREE.Vector3(21 * narrow, 44 * narrow, 78 * narrow),
-    target: new THREE.Vector3(0, 15.5, 1.0),
+    pos: new THREE.Vector3(21 * narrow, 42 * narrow, 78 * narrow),
+    target: new THREE.Vector3(0, 13.5, 1.0),
   }
+}
+
+/**
+ * Applies phosphor-green wireframe rendering across EVERY visible mesh in the entire scene
+ * (both the studio room, workbench, props AND the RackBrute + modules + patch cables),
+ * while leaving invisible raycast hit-targets untouched so all controls & patching keep working!
+ */
+function SceneWireframeController({ wireframeMode }: { wireframeMode: boolean }) {
+  const { scene } = useThree()
+
+  const wireMats = useMemo(() => {
+    return {
+      gear: new THREE.MeshBasicMaterial({
+        color: '#00ff66',
+        wireframe: true,
+        transparent: true,
+        opacity: 0.85,
+      }),
+      room: new THREE.MeshBasicMaterial({
+        color: '#00cc55',
+        wireframe: true,
+        transparent: true,
+        opacity: 0.42,
+      }),
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      wireMats.gear.dispose()
+      wireMats.room.dispose()
+    }
+  }, [wireMats])
+
+  const isInvisibleHelper = (mat: THREE.Material | THREE.Material[]): boolean => {
+    const first = Array.isArray(mat) ? mat[0] : mat
+    if (!first) return true
+    if (first.colorWrite === false) return true
+    if (first.transparent && first.opacity <= 0.02) return true
+    return false
+  }
+
+  const isRoomObject = (obj: THREE.Object3D): boolean => {
+    let cur: THREE.Object3D | null = obj
+    while (cur) {
+      if (cur.userData.isRoomSurface || cur.name === 'knobs-wood-table') return true
+      cur = cur.parent
+    }
+    return false
+  }
+
+  const syncScene = (active: boolean) => {
+    scene.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return
+      if (obj.userData.isContactShadow) {
+        obj.visible = !active
+        return
+      }
+      if (active) {
+        if (obj.userData.__wireApplied) return
+        if (isInvisibleHelper(obj.material)) return
+        obj.userData.__origMat = obj.material
+        obj.userData.__wireApplied = true
+        obj.material = isRoomObject(obj) ? wireMats.room : wireMats.gear
+      } else if (obj.userData.__wireApplied) {
+        if (obj.userData.__origMat) {
+          obj.material = obj.userData.__origMat
+        }
+        delete obj.userData.__origMat
+        delete obj.userData.__wireApplied
+      }
+    })
+  }
+
+  useEffect(() => {
+    syncScene(wireframeMode)
+    return () => {
+      if (wireframeMode) syncScene(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wireframeMode, scene, wireMats])
+
+  // Catch lazily-mounted GLBs, toggled desk props, or newly plugged patch cables while wireframe is active
+  useFrame(() => {
+    if (wireframeMode) syncScene(true)
+  })
+
+  return null
 }
 
 function StudioEnvironmentAndRoom({
   surface,
   nightOn,
+  wireframeMode,
   onToggleNight,
 }: {
   surface: SurfaceMode
   nightOn: boolean
+  wireframeMode: boolean
   onToggleNight: () => void
 }) {
   const { gl, scene, camera } = useThree()
@@ -109,9 +201,9 @@ function StudioEnvironmentAndRoom({
   nightTargetRef.current = nightOn ? 1 : 0
 
   const fogNight = useMemo(() => new THREE.Color(0x0a0d18), [])
+  const fogWire = useMemo(() => new THREE.Color(0x040806), [])
   const fogMix = useMemo(() => new THREE.Color(), [])
 
-  // Dual PMREM studio softbox environments (exact match with cds.bruceblay.com / mcp-2000)
   const envs = useMemo(() => {
     return {
       studio: createStudioEnvironment(gl, 'studio'),
@@ -126,13 +218,15 @@ function StudioEnvironmentAndRoom({
     }
   }, [envs])
 
-  // Build exact mid-century studio room + solid oiled-walnut workbench + pale studio floor
   const roomAssets = useMemo(() => {
     const studioRoom: StudioRoomRig = buildStudioRoom()
+    studioRoom.group.userData.isRoomSurface = true
     const floorTex = createStudioFloorTexture()
     const woodMaps = createWoodTablePbrMaps(knobsWoodUrl)
+    const contactTex = createContactShadowTexture()
 
     const studioFloorGroup = new THREE.Group()
+    studioFloorGroup.userData.isRoomSurface = true
     const studioFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(240, 240).rotateX(-Math.PI / 2),
       new THREE.MeshStandardMaterial({
@@ -162,6 +256,7 @@ function StudioEnvironmentAndRoom({
     const TABLE_H = 3.6
     const woodTableGroup = new THREE.Group()
     woodTableGroup.name = 'knobs-wood-table'
+    woodTableGroup.userData.isRoomSurface = true
 
     const slabEdgeMat = new THREE.MeshStandardMaterial({
       color: 0xa4927f,
@@ -216,14 +311,41 @@ function StudioEnvironmentAndRoom({
       }
     }
 
+    // Soft grounded contact shadows directly beneath RackBrute 6U feet & Buchla 296t
+    const contactShadowMat = new THREE.MeshBasicMaterial({
+      map: contactTex,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    })
+    const contactShadows = new THREE.Group()
+    const rackShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(58, 26).rotateX(-Math.PI / 2),
+      contactShadowMat,
+    )
+    rackShadow.position.set(0, 0.025, -4.5)
+    rackShadow.userData.isContactShadow = true
+    contactShadows.add(rackShadow)
+
+    const buchlaShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(31, 17).rotateX(-Math.PI / 2),
+      contactShadowMat,
+    )
+    buchlaShadow.position.set(-0.42, 0.025, 11.6)
+    buchlaShadow.userData.isContactShadow = true
+    contactShadows.add(buchlaShadow)
+
     return {
       studioRoom,
       studioFloorGroup,
       woodTableGroup,
+      contactShadows,
       dispose() {
         studioRoom.dispose()
         floorTex.dispose()
         woodMaps.dispose()
+        contactTex.dispose()
+        contactShadowMat.dispose()
         slabEdgeMat.dispose()
         slabTopMat.dispose()
         steelMat.dispose()
@@ -235,20 +357,23 @@ function StudioEnvironmentAndRoom({
     return () => roomAssets.dispose()
   }, [roomAssets])
 
-  // Apply studio vs wood theme cleanly
-  const lightBaseRef = useRef({ hemi: 0.54, key: 1.65, fill: 0.48, env: 0.92, fog: 0x26211c })
+  const lightBaseRef = useRef({ hemi: 0.54, key: 1.68, fill: 0.48, env: 0.92, fog: 0x26211c })
   useEffect(() => {
     const isWood = surface === 'wood'
     scene.environment = isWood ? envs.wood.texture : envs.studio.texture
-    const bgHex = isWood ? 0x26211c : 0xdfdcd4
+    const bgHex = wireframeMode ? 0x040806 : isWood ? 0x26211c : 0xdfdcd4
     scene.background = new THREE.Color(bgHex)
-    scene.fog = new THREE.Fog(bgHex, isWood ? 190 : 105, isWood ? 440 : 240)
+    scene.fog = new THREE.Fog(
+      bgHex,
+      wireframeMode ? 115 : isWood ? 190 : 105,
+      wireframeMode ? 330 : isWood ? 440 : 240,
+    )
     lightBaseRef.current = {
       hemi: isWood ? 0.54 : 0.4,
       key: isWood ? 1.68 : 1.58,
       fill: isWood ? 0.48 : 0.44,
       env: isWood ? 0.92 : 0.88,
-      fog: bgHex,
+      fog: isWood ? 0x26211c : 0xdfdcd4,
     }
     if (hemiRef.current) {
       hemiRef.current.color.setHex(isWood ? 0xfff8ee : 0xfdfbf7)
@@ -257,9 +382,9 @@ function StudioEnvironmentAndRoom({
     if (keyRef.current) {
       keyRef.current.color.setHex(isWood ? 0xfff4e2 : 0xfffaf0)
     }
-  }, [surface, envs, scene])
+  }, [surface, wireframeMode, envs, scene])
 
-  // Clickable 3D light switch on the studio wall (exact same interaction as te-cd-player!)
+  // Clickable 3D light switch on the studio wall behind the rig (secret day/night Easter egg!)
   useEffect(() => {
     const dom = gl.domElement
     const raycaster = new THREE.Raycaster()
@@ -289,9 +414,13 @@ function StudioEnvironmentAndRoom({
     }
   }, [gl, camera, surface, roomAssets, onToggleNight])
 
-  // Smooth after-hours Day/Night light transition + boot progress frame hook
   useFrame((_, delta) => {
     bootFrameDrawn()
+    if (wireframeMode) {
+      if (scene.background instanceof THREE.Color) scene.background.copy(fogWire)
+      if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(fogWire)
+      return
+    }
     const isWood = surface === 'wood'
     const target = isWood ? nightTargetRef.current : 0
     const dt = Math.min(delta, 0.05)
@@ -340,6 +469,7 @@ function StudioEnvironmentAndRoom({
       <primitive object={roomAssets.studioFloorGroup} visible={!isWood} />
       <primitive object={roomAssets.woodTableGroup} visible={isWood} />
       <primitive object={roomAssets.studioRoom.group} visible={isWood} />
+      <primitive object={roomAssets.contactShadows} visible={!wireframeMode} />
     </>
   )
 }
@@ -417,11 +547,16 @@ export interface ModularStudioSceneProps {
   arrangeMode: boolean
   surface: SurfaceMode
   nightOn: boolean
+  wireframeMode: boolean
+  propsOn: boolean
+  deskProps: PlacedProp[]
   cameraLocked: boolean
   cameraPreset: CameraPreset
   cameraPresetNonce: number
   activeCableColor: string
   onToggleNight: () => void
+  onUpdateProps: (updater: (cur: PlacedProp[]) => PlacedProp[]) => void
+  onSetCameraLocked: (locked: boolean) => void
   onCommitPlacements: (next: RackPlacement[]) => void
   onAddPatchCable: (
     from: JackRef,
@@ -441,11 +576,16 @@ export function ModularStudioScene({
   arrangeMode,
   surface,
   nightOn,
+  wireframeMode,
+  propsOn,
+  deskProps,
   cameraLocked,
   cameraPreset,
   cameraPresetNonce,
   activeCableColor,
   onToggleNight,
+  onUpdateProps,
+  onSetCameraLocked,
   onCommitPlacements,
   onAddPatchCable,
   onRemovePatchCable,
@@ -460,7 +600,7 @@ export function ModularStudioScene({
       <Canvas
         shadows="percentage"
         dpr={[1, 1.5]}
-        camera={{ fov: 32, near: 1.5, far: 480, position: [21, 44, 78] }}
+        camera={{ fov: 32, near: 1.5, far: 480, position: [21, 42, 78] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
@@ -472,11 +612,12 @@ export function ModularStudioScene({
           <StudioEnvironmentAndRoom
             surface={surface}
             nightOn={nightOn}
+            wireframeMode={wireframeMode}
             onToggleNight={onToggleNight}
           />
 
-          {/* 1:1 cm scale (0.1 * mm): Arturia RackBrute 6U + Buchla 296t resting dead flush on y = 0 walnut desk! */}
-          <group position={[0, 20.325, -4]} scale={0.1}>
+          {/* 1:1 cm scale (0.1 * mm): Arturia RackBrute 6U feet (y = -179.25 mm) & Buchla 296t rest DEAD FLUSH at y = 0.000 cm! */}
+          <group position={[0, 17.925, -4]} scale={0.1}>
             <Suspense fallback={null}>
               <ArturiaRackBrute6U
                 modules={modules}
@@ -493,7 +634,7 @@ export function ModularStudioScene({
                 activeCableColor={activeCableColor}
                 cableOpacity={1.0}
                 showGaps={arrangeMode}
-                deskFloorY={-203.25}
+                deskFloorY={-179.25}
                 onCommitPlacements={onCommitPlacements}
                 onAddPatchCable={onAddPatchCable}
                 onRemovePatchCable={onRemovePatchCable}
@@ -501,6 +642,16 @@ export function ModularStudioScene({
               />
             </Suspense>
           </group>
+
+          {/* Interactive 3D studio desk clutter props (same props as cds.bruceblay.com / mcp-2000) */}
+          <DeskPropsLayer
+            visible={propsOn}
+            deskProps={deskProps}
+            onUpdateProps={onUpdateProps}
+            onSetCameraLocked={onSetCameraLocked}
+          />
+
+          <SceneWireframeController wireframeMode={wireframeMode} />
 
           <CameraRig
             preset={cameraPreset}

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { ModuleSpec } from '../schema/module.ts'
+import { PROP_CATALOG, type PlacedProp, type PropId } from './deskProps.ts'
 import type { SurfaceMode } from '../scene3d/ModularStudioScene.tsx'
 
 export function SideDrawer({
@@ -8,8 +8,8 @@ export function SideDrawer({
   onClose,
   surface,
   onSurface,
-  nightOn,
-  onNightOn,
+  wireframeMode,
+  onWireframeMode,
   cablesVisible,
   onCablesVisible,
   cableCount,
@@ -18,15 +18,20 @@ export function SideDrawer({
   arrangeMode,
   onArrangeMode,
   onResetLayout,
-  modules,
+  propsOn,
+  onPropsOn,
+  deskProps,
+  onToggleProp,
+  onScatterProps,
+  onClearProps,
 }: {
   open: boolean
   onOpen: () => void
   onClose: () => void
   surface: SurfaceMode
   onSurface: (next: SurfaceMode) => void
-  nightOn: boolean
-  onNightOn: (on: boolean) => void
+  wireframeMode: boolean
+  onWireframeMode: (on: boolean) => void
   cablesVisible: boolean
   onCablesVisible: (on: boolean) => void
   cableCount: number
@@ -35,7 +40,12 @@ export function SideDrawer({
   arrangeMode: boolean
   onArrangeMode: (on: boolean) => void
   onResetLayout: () => void
-  modules: ModuleSpec[]
+  propsOn: boolean
+  onPropsOn: (on: boolean) => void
+  deskProps: PlacedProp[]
+  onToggleProp: (id: PropId) => void
+  onScatterProps: () => void
+  onClearProps: () => void
 }) {
   useEffect(() => {
     if (!open) return
@@ -46,11 +56,14 @@ export function SideDrawer({
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
+  const activePropIds = new Set(deskProps.map((p) => p.id))
+  const isDarkToggle = wireframeMode || surface === 'wood'
+
   return (
     <>
       <button
         type="button"
-        className={`menu-toggle ${surface === 'wood' ? 'dark' : 'light'}`}
+        className={`menu-toggle ${isDarkToggle ? 'dark' : 'light'}`}
         aria-label="open menu"
         aria-expanded={open}
         aria-controls="side-drawer"
@@ -110,18 +123,16 @@ export function SideDrawer({
             </div>
           </div>
 
-          {surface === 'wood' && (
-            <label className="drawer-toggle">
-              <span className="drawer-row-label">after hours</span>
-              <input
-                type="checkbox"
-                checked={nightOn}
-                tabIndex={open ? 0 : -1}
-                onChange={(e) => onNightOn(e.target.checked)}
-              />
-              <span className="drawer-switch" />
-            </label>
-          )}
+          <label className="drawer-toggle">
+            <span className="drawer-row-label">wireframe</span>
+            <input
+              type="checkbox"
+              checked={wireframeMode}
+              tabIndex={open ? 0 : -1}
+              onChange={(e) => onWireframeMode(e.target.checked)}
+            />
+            <span className="drawer-switch" />
+          </label>
         </section>
 
         <section className="drawer-section drawer-divider">
@@ -193,47 +204,67 @@ export function SideDrawer({
         </section>
 
         <section className="drawer-section drawer-divider">
-          <h3 className="drawer-label">modules ({modules.length})</h3>
-          <ul className="credit-links">
-            {modules.map((m) => (
-              <li key={m.id}>
-                <span className="module-list-name">
-                  {m.manualUrl ? (
-                    <a
-                      href={m.manualUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="credit-home"
-                      tabIndex={open ? 0 : -1}
-                    >
-                      {m.name}
-                    </a>
-                  ) : (
-                    m.name
-                  )}
-                </span>
-                <span className="module-list-meta">
-                  {m.manufacturer} · {m.hp}HP
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+          <div className="drawer-section-head">
+            <h3 className="drawer-label">desk</h3>
+            <div className="drawer-mini-actions">
+              <button
+                type="button"
+                className="drawer-link"
+                disabled={!propsOn || deskProps.length === 0}
+                tabIndex={open ? 0 : -1}
+                onClick={onScatterProps}
+              >
+                scatter
+              </button>
+              <button
+                type="button"
+                className="drawer-link"
+                disabled={!propsOn || deskProps.length === 0}
+                tabIndex={open ? 0 : -1}
+                onClick={onClearProps}
+              >
+                clear
+              </button>
+            </div>
+          </div>
 
-        <section className="drawer-section drawer-divider">
-          <p className="drawer-note credits-note">
-            Arturia RackBrute 6U + Tiptop Buchla 296t in{' '}
-            <a
-              href="https://bruceblay.com"
-              target="_blank"
-              rel="noreferrer"
-              className="credit-home"
+          <label className="drawer-toggle flush">
+            <span className="drawer-row-label">desk items</span>
+            <input
+              type="checkbox"
+              checked={propsOn}
               tabIndex={open ? 0 : -1}
-            >
-              Bruce Blay
-            </a>
-            &apos;s studio.
-          </p>
+              onChange={(e) => onPropsOn(e.target.checked)}
+            />
+            <span className="drawer-switch" />
+          </label>
+
+          {propsOn && (
+            <>
+              <div className="prop-picker" role="group" aria-label="desk items">
+                {PROP_CATALOG.map((p) => {
+                  const on = activePropIds.has(p.id)
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`prop-chip ${on ? 'on' : ''}`}
+                      aria-pressed={on}
+                      tabIndex={open ? 0 : -1}
+                      onClick={() => onToggleProp(p.id)}
+                    >
+                      <img src={p.image} alt="" />
+                      <span>{p.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="drawer-note">
+                drag items around the desk · shift+scroll to rotate · click dice to roll · click
+                wall switch for night mode
+              </p>
+            </>
+          )}
         </section>
       </aside>
     </>

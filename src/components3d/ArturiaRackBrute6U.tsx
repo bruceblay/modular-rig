@@ -32,7 +32,7 @@ import { ModuleAssembly } from './ModuleAssembly.tsx';
 import { PatchCableSystem } from './PatchCableSystem.tsx';
 import { resolveMaterialProps, useRenderMode } from './materials.ts';
 
-const CASE_GLB_URL = '/models/cases/arturia_rackbrute_6u.glb';
+const CASE_GLB_URL = '/models/cases/arturia_rackbrute_6u.glb?v=2';
 const WOOD_TEX_URL = '/reference-images/cases/arturia-rackbrute-6u/woodgrain.jpg';
 const WOOD_BUMP_URL = '/reference-images/cases/arturia-rackbrute-6u/woodgrain-bump.jpg';
 const BACK_TEX_URL = '/reference-images/cases/arturia-rackbrute-6u/back-panel.png';
@@ -152,9 +152,9 @@ function RackBruteShell({ xrayMode }: { xrayMode: boolean }) {
           <mesh geometry={chassis.geometry} castShadow receiveShadow>
             <meshStandardMaterial
               {...resolveMaterialProps(mode, {
-                color: '#1e232a',
-                metalness: 0.34,
-                roughness: 0.52,
+                color: '#2f3e4d',
+                metalness: 0.4,
+                roughness: 0.48,
                 transparent: xrayMode,
                 opacity: xrayMode ? 0.25 : 1,
               })}
@@ -165,9 +165,9 @@ function RackBruteShell({ xrayMode }: { xrayMode: boolean }) {
           <mesh geometry={bumpers.geometry} castShadow receiveShadow>
             <meshStandardMaterial
               {...resolveMaterialProps(mode, {
-                color: '#111317',
+                color: '#17191e',
                 metalness: 0.04,
-                roughness: 0.9,
+                roughness: 0.68,
               })}
             />
           </mesh>
@@ -206,18 +206,22 @@ function RackBruteShell({ xrayMode }: { xrayMode: boolean }) {
           <mesh geometry={spacers.geometry}>
             {mode === 'realistic' ? (
               <meshPhysicalMaterial
-                color="#b81d18"
-                roughness={0.2}
+                color="#df2914"
+                emissive="#5c0a04"
+                emissiveIntensity={0.22}
+                roughness={0.1}
                 metalness={0.02}
-                transmission={0.45}
-                thickness={6}
-                ior={1.48}
+                clearcoat={1.0}
+                clearcoatRoughness={0.08}
+                ior={1.49}
+                reflectivity={0.9}
                 transparent
-                opacity={0.82}
+                opacity={0.6}
+                depthWrite={false}
               />
             ) : (
               <meshStandardMaterial
-                {...resolveMaterialProps(mode, { color: '#b81d18', roughness: 0.3 })}
+                {...resolveMaterialProps(mode, { color: '#df2914', roughness: 0.25 })}
               />
             )}
           </mesh>
@@ -276,18 +280,22 @@ function RackBruteShell({ xrayMode }: { xrayMode: boolean }) {
           <mesh geometry={linkAmber.geometry} castShadow>
             {mode === 'realistic' ? (
               <meshPhysicalMaterial
-                color="#d83812"
-                roughness={0.14}
+                color="#eb3f12"
+                emissive="#6a1504"
+                emissiveIntensity={0.25}
+                roughness={0.08}
                 metalness={0.02}
-                transmission={0.58}
-                thickness={10}
-                ior={1.5}
+                clearcoat={1.0}
+                clearcoatRoughness={0.06}
+                ior={1.49}
+                reflectivity={0.95}
                 transparent
-                opacity={0.88}
+                opacity={0.56}
+                depthWrite={false}
               />
             ) : (
               <meshStandardMaterial
-                {...resolveMaterialProps(mode, { color: '#d83812', roughness: 0.25 })}
+                {...resolveMaterialProps(mode, { color: '#eb3f12', roughness: 0.22 })}
               />
             )}
           </mesh>

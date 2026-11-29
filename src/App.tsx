@@ -37,6 +37,7 @@ import {
 import { SideDrawer } from './ui/SideDrawer.tsx'
 
 const SURFACE_KEY = 'modular.surface.v1'
+const IS_OG = new URLSearchParams(window.location.search).has('og')
 
 function readSurface(): SurfaceMode {
   try {
@@ -270,47 +271,51 @@ export default function App() {
           </div>
         )}
 
-        {/* Minimal bottom camera angle bar (exact cds.bruceblay.com / mcp-2000 pill) */}
-        <div className="cam-bar" role="group" aria-label="camera angles">
-          {CAMERA_PRESETS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              className={cameraPreset === p.id ? 'on' : ''}
-              onClick={() => {
-                setCameraPreset(p.id)
-                setCameraPresetNonce((n) => n + 1)
-              }}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        {/* Minimal bottom camera angle bar (hidden in ?og capture mode) */}
+        {!IS_OG && (
+          <div className="cam-bar" role="group" aria-label="camera angles">
+            {CAMERA_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={cameraPreset === p.id ? 'on' : ''}
+                onClick={() => {
+                  setCameraPreset(p.id)
+                  setCameraPresetNonce((n) => n + 1)
+                }}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        )}
 
-        {/* Minimal top-right hamburger drawer */}
-        <SideDrawer
-          open={drawerOpen}
-          onOpen={() => setDrawerOpen(true)}
-          onClose={() => setDrawerOpen(false)}
-          surface={surface}
-          onSurface={setSurface}
-          wireframeMode={wireframeMode}
-          onWireframeMode={setWireframeMode}
-          cablesVisible={cablesVisible}
-          onCablesVisible={setCablesVisible}
-          cableCount={patchCables.length}
-          onResetPatch={handleResetPatch}
-          onClearPatch={handleClearPatch}
-          arrangeMode={arrangeMode}
-          onArrangeMode={setArrangeMode}
-          onResetLayout={handleResetLayout}
-          propsOn={propsOn}
-          onPropsOn={setPropsOn}
-          deskProps={deskProps}
-          onToggleProp={handleToggleProp}
-          onScatterProps={handleScatterProps}
-          onClearProps={handleClearProps}
-        />
+        {/* Minimal top-right hamburger drawer (hidden in ?og capture mode) */}
+        {!IS_OG && (
+          <SideDrawer
+            open={drawerOpen}
+            onOpen={() => setDrawerOpen(true)}
+            onClose={() => setDrawerOpen(false)}
+            surface={surface}
+            onSurface={setSurface}
+            wireframeMode={wireframeMode}
+            onWireframeMode={setWireframeMode}
+            cablesVisible={cablesVisible}
+            onCablesVisible={setCablesVisible}
+            cableCount={patchCables.length}
+            onResetPatch={handleResetPatch}
+            onClearPatch={handleClearPatch}
+            arrangeMode={arrangeMode}
+            onArrangeMode={setArrangeMode}
+            onResetLayout={handleResetLayout}
+            propsOn={propsOn}
+            onPropsOn={setPropsOn}
+            deskProps={deskProps}
+            onToggleProp={handleToggleProp}
+            onScatterProps={handleScatterProps}
+            onClearProps={handleClearProps}
+          />
+        )}
       </div>
     </HardwareInteractionContext.Provider>
   )

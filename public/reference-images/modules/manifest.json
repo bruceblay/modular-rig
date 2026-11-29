@@ -1,0 +1,30 @@
+{
+  "alm-pamelas-new-workout": {
+    "label": "ALM Busy Circuits — Pamela's NEW Workout (Official)",
+    "sourceUrl": "https://busycircuits.com/pages/alm017",
+    "imageUrl": "https://busycircuits.com/cdn/shop/files/Asset_4_4x_793d82ab-fa66-4c71-a854-cca9ae6b1e95.png?v=1758201368&amp;width=600",
+    "localImagePath": "/reference-images/modules/alm-pamelas-new-workout.png",
+    "fetchedAt": "2026-11-27"
+  },
+  "make-noise-maths": {
+    "label": "Make Noise — Maths (Official)",
+    "sourceUrl": "https://www.makenoisemusic.com/modules/maths/",
+    "imageUrl": "https://www.makenoisemusic.com/wp-content/uploads/2026/04/maths-bg-809x1024.webp",
+    "localImagePath": "/reference-images/modules/make-noise-maths.webp",
+    "fetchedAt": "2026-11-27"
+  },
+  "mutable-instruments-plaits": {
+    "label": "Mutable Instruments — Plaits (Official Archive)",
+    "sourceUrl": "https://pichenettes.github.io/mutable-instruments-documentation/modules/plaits/",
+    "imageUrl": "https://pichenettes.github.io/mutable-instruments-documentation/modules/plaits/images/front_small.jpg",
+    "localImagePath": "/reference-images/modules/mutable-instruments-plaits.jpg",
+    "fetchedAt": "2026-11-27"
+  },
+  "make-noise-qpas": {
+    "label": "Make Noise — QPAS (Official)",
+    "sourceUrl": "https://www.makenoisemusic.com/modules/qpas/",
+    "imageUrl": "https://www.makenoisemusic.com/wp-content/uploads/2026/04/qpas-726x1024.webp",
+    "localImagePath": "/reference-images/modules/make-noise-qpas.webp",
+    "fetchedAt": "2026-11-27"
+  }
+}

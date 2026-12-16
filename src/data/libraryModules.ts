@@ -192,7 +192,7 @@ const BUCHLA_296T_BAND_CONTROLS: ControlPlacement[] = BUCHLA_296T_BANDS.flatMap(
       role: 'audio_out',
       params: { finish: 'silver', scale: 0.96 },
     },
-    // Row 3: Vertical Cobalt-Blue LED-Pill Frequency Band Fader
+    // Row 3: Vertical Cobalt-Blue Pill Frequency Band Fader (non-illuminated)
     {
       id: `fader_${b.hex.toLowerCase()}`,
       part: 'fader_led_pill',
@@ -202,11 +202,11 @@ const BUCHLA_296T_BAND_CONTROLS: ControlPlacement[] = BUCHLA_296T_BANDS.flatMap(
       role: 'control',
       params: {
         color: '#1e54c2',
-        accentColor: '#60a5fa',
+        accentColor: '#1e54c2',
         travelMm: 47,
         value: 0.5,
         hideTicks: true,
-        illuminated: true,
+        illuminated: false,
       },
     },
     // Row 4: Local Program CV Input (matte-black Buchla donut collar jack)

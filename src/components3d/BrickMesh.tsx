@@ -1332,7 +1332,7 @@ function FaderGltf({
             />
           </mesh>
         )}
-        {indicatorMesh && (
+        {indicatorMesh && (!translucentIndicator || illuminated) && (
           <mesh
             geometry={indicatorMesh.geometry}
             position={indicatorMesh.position}

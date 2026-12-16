@@ -1,4 +1,3 @@
-import { buildBookshelf } from './buildBookshelf'
 import { mergeStatic } from './mergeStatic'
 import * as THREE from 'three'
 import boredomsPrint from '../assets/room/seripop-boredoms-2005.jpg'
@@ -566,15 +565,9 @@ export function buildStudioRoom(): StudioRoomRig {
     group.add(door)
   }
 
-  // 6. Handbuilt OSB bookcase and cassette rack on Back-Right Wall
-  const bookshelf = buildBookshelf(t, surfaceTexture)
-  // 14.1 cm to the rear face, plus the 1.4 cm baseboard.
-  bookshelf.position.set(68, FLOOR_Y, BACK_Z + 15.5)
-  group.add(bookshelf)
-
-  // 7. Tall Sunlit Potted Floor Plant in Back-Left Corner beside the Window
+  // 6. Tall Potted Floor Plant on Back-Right Wall (in place of the bookshelf)
   const plant = buildFloorPlant(t)
-  plant.position.set(-81, FLOOR_Y, BACK_Z + 29)
+  plant.position.set(68, FLOOR_Y, BACK_Z + 26)
   group.add(plant)
 
   // Soft daylight from the window.

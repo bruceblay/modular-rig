@@ -196,6 +196,7 @@ function StudioEnvironmentAndRoom({
   const hemiRef = useRef<THREE.HemisphereLight>(null)
   const keyRef = useRef<THREE.DirectionalLight>(null)
   const fillRef = useRef<THREE.DirectionalLight>(null)
+  const rimRef = useRef<THREE.DirectionalLight>(null)
   const nightLevelRef = useRef(nightOn ? 1 : 0)
   const nightTargetRef = useRef(nightOn ? 1 : 0)
   nightTargetRef.current = nightOn ? 1 : 0
@@ -357,7 +358,7 @@ function StudioEnvironmentAndRoom({
     return () => roomAssets.dispose()
   }, [roomAssets])
 
-  const lightBaseRef = useRef({ hemi: 0.54, key: 1.68, fill: 0.48, env: 0.92, fog: 0x26211c })
+  const lightBaseRef = useRef({ hemi: 0.45, key: 1.15, fill: 0.34, rim: 0.5, env: 0.8, fog: 0x26211c })
   useEffect(() => {
     const isWood = surface === 'wood'
     scene.environment = isWood ? envs.wood.texture : envs.studio.texture
@@ -369,18 +370,19 @@ function StudioEnvironmentAndRoom({
       wireframeMode ? 330 : isWood ? 440 : 240,
     )
     lightBaseRef.current = {
-      hemi: isWood ? 0.54 : 0.4,
-      key: isWood ? 1.68 : 1.58,
-      fill: isWood ? 0.48 : 0.44,
-      env: isWood ? 0.92 : 0.88,
+      hemi: isWood ? 0.45 : 0.42,
+      key: isWood ? 1.15 : 1.1,
+      fill: isWood ? 0.34 : 0.32,
+      rim: isWood ? 0.5 : 0.45,
+      env: isWood ? 0.8 : 0.78,
       fog: isWood ? 0x26211c : 0xdfdcd4,
     }
     if (hemiRef.current) {
-      hemiRef.current.color.setHex(isWood ? 0xfff8ee : 0xfdfbf7)
+      hemiRef.current.color.setHex(isWood ? 0xfff1e2 : 0xfdfbf7)
       hemiRef.current.groundColor.setHex(isWood ? 0x735d49 : 0xbdb7ab)
     }
     if (keyRef.current) {
-      keyRef.current.color.setHex(isWood ? 0xfff4e2 : 0xfffaf0)
+      keyRef.current.color.setHex(isWood ? 0xfff1e4 : 0xfffaf0)
     }
   }, [surface, wireframeMode, envs, scene])
 
@@ -435,6 +437,7 @@ function StudioEnvironmentAndRoom({
     if (hemiRef.current) hemiRef.current.intensity = base.hemi * room
     if (keyRef.current) keyRef.current.intensity = base.key * room
     if (fillRef.current) fillRef.current.intensity = base.fill * room
+    if (rimRef.current) rimRef.current.intensity = base.rim * room
     scene.environmentIntensity = base.env * (1 - 0.74 * level)
     fogMix.setHex(base.fog).lerp(fogNight, level)
     if (scene.background instanceof THREE.Color) scene.background.copy(fogMix)
@@ -446,26 +449,30 @@ function StudioEnvironmentAndRoom({
 
   return (
     <>
-      <hemisphereLight ref={hemiRef} args={[0xfff8ee, 0x735d49, 0.54]} />
+      <hemisphereLight ref={hemiRef} args={[0xfff1e2, 0x735d49, 0.45]} />
+      {/* Key: warm softbox up and to the front-left */}
       <directionalLight
         ref={keyRef}
-        position={[-24, 42, 26]}
-        intensity={1.68}
-        color={0xfff4e2}
+        position={[-26, 34, 42]}
+        intensity={1.15}
+        color={0xfff1e4}
         castShadow
-        shadow-mapSize-width={4096}
-        shadow-mapSize-height={4096}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
         shadow-camera-near={8}
-        shadow-camera-far={150}
+        shadow-camera-far={160}
         shadow-camera-left={-55}
         shadow-camera-right={55}
         shadow-camera-top={45}
         shadow-camera-bottom={-35}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
-        shadow-radius={3}
+        shadow-radius={8}
       />
-      <directionalLight ref={fillRef} position={[28, 22, -18]} intensity={0.48} color={0xdbe6f8} />
+      {/* Fill: cool light from the front-right so shadows stay open */}
+      <directionalLight ref={fillRef} position={[32, 12, 26]} intensity={0.34} color={0xdfe6ff} />
+      {/* Rim: warm light from behind to separate the case and cables from the room */}
+      <directionalLight ref={rimRef} position={[0, 26, -42]} intensity={0.5} color={0xffc896} />
       <primitive object={roomAssets.studioFloorGroup} visible={!isWood} />
       <primitive object={roomAssets.woodTableGroup} visible={isWood} />
       <primitive object={roomAssets.studioRoom.group} visible={isWood} />
@@ -598,14 +605,14 @@ export function ModularStudioScene({
   return (
     <div className="studio3d-canvas">
       <Canvas
-        shadows="percentage"
+        shadows="soft"
         dpr={[1, 1.5]}
         camera={{ fov: 32, near: 1.5, far: 480, position: [21, 42, 78] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.02,
+          toneMapping: THREE.NeutralToneMapping,
+          toneMappingExposure: 1.12,
         }}
       >
         <RenderModeContext.Provider value="realistic">

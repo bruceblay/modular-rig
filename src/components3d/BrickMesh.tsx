@@ -774,7 +774,6 @@ function JackTiptopBuchlaGltf({
 }) {
   const { nodes } = useGLTF(GLB_URLS.jack_tiptop_buchla);
   const collarMesh = nodes.jack_collar as THREE.Mesh | undefined;
-  const metalMesh = nodes.jack_metal as THREE.Mesh | undefined;
   const boreMesh = nodes.jack_bore as THREE.Mesh | undefined;
 
   return (
@@ -783,13 +782,6 @@ function JackTiptopBuchlaGltf({
         <mesh geometry={collarMesh.geometry} castShadow receiveShadow>
           <meshStandardMaterial
             {...resolveMaterialProps(mode, { color, metalness: 0.05, roughness: 0.34 })}
-          />
-        </mesh>
-      )}
-      {metalMesh && (
-        <mesh geometry={metalMesh.geometry} castShadow>
-          <meshStandardMaterial
-            {...resolveMaterialProps(mode, { color: '#dce2ea', metalness: 0.92, roughness: 0.2 })}
           />
         </mesh>
       )}

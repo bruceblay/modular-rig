@@ -180,7 +180,7 @@ const BUCHLA_296T_BAND_CONTROLS: ControlPlacement[] = BUCHLA_296T_BANDS.flatMap(
       yMm: 16.63,
       label: `ENV ${b.hex}`,
       role: 'cv_out',
-      params: { color: isEven ? '#285696' : '#8f65b5', scale: 0.94 },
+      params: { color: isEven ? '#285696' : '#8f65b5', scale: 1.0 },
     },
     // Row 2: Individual Bandpass Audio Output (0dB silver hex 3.5mm jack)
     {
@@ -217,7 +217,7 @@ const BUCHLA_296T_BAND_CONTROLS: ControlPlacement[] = BUCHLA_296T_BANDS.flatMap(
       yMm: 111.30,
       label: `PROG ${b.hex}`,
       role: 'cv_in',
-      params: { color: '#171a20', scale: 0.94 },
+      params: { color: '#171a20', scale: 1.0 },
     },
   ];
 });
@@ -316,7 +316,7 @@ export const TIPTOP_BUCHLA_296T: ModuleSpec = {
       yMm: 79.2,
       label: 'FREQ CV IN',
       role: 'cv_in',
-      params: { color: '#171a20', scale: 0.90 },
+      params: { color: '#171a20', scale: 0.96 },
     },
     {
       id: 'prog_width_cv_in',
@@ -325,7 +325,7 @@ export const TIPTOP_BUCHLA_296T: ModuleSpec = {
       yMm: 79.2,
       label: 'WIDTH CV IN',
       role: 'cv_in',
-      params: { color: '#171a20', scale: 0.90 },
+      params: { color: '#171a20', scale: 0.96 },
     },
 
     // Programmed Spectrum Transfer Section (2 Knobs + 2 Blue Toggles)

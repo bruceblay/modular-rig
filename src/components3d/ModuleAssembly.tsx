@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useMemo } from 'react';
+import { useThree } from '@react-three/fiber';
 import { Line, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { EURORACK_STANDARDS } from '../schema/components.ts';
@@ -148,6 +149,92 @@ function createProceduralPanelTexture(
   return tex;
 }
 
+const enhancedFaceplateCache = new Map<string, THREE.CanvasTexture>();
+
+/**
+ * Enhances a loaded orthographic faceplate texture once per (url, finish):
+ *  - Restores crisp silkscreen black-point, micro-contrast, and color ink saturation
+ *    (eliminating the washed-out / faded look of studio-flashed silver panel photos)
+ *  - Applies a subtle 3x3 unsharp-mask pass so fine panel legends & icons read razor-sharp
+ *  - Enables max GPU anisotropic filtering (16x) for crispness at steep 3/4 angles
+ */
+function getEnhancedFaceplateTexture(
+  srcTex: THREE.Texture,
+  url: string,
+  panelFinish: PanelFinish,
+  maxAnisotropy: number,
+): THREE.Texture {
+  const key = `${url}::${panelFinish}`;
+  const cached = enhancedFaceplateCache.get(key);
+  if (cached) return cached;
+
+  const img = srcTex.image as HTMLImageElement | ImageBitmap | undefined;
+  if (!img || !('width' in img) || !img.width || !img.height) {
+    return srcTex;
+  }
+
+  const isLightPanel = panelFinish === 'aluminum' || panelFinish === 'white_powder';
+  const scale = img.height < 1400 ? Math.min(2.0, 1400 / img.height) : 1.0;
+  const w = Math.max(64, Math.round(img.width * scale));
+  const h = Math.max(256, Math.round(img.height * scale));
+
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return srcTex;
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.filter = isLightPanel
+    ? 'contrast(1.22) saturate(1.18) brightness(0.95)'
+    : 'contrast(1.10) saturate(1.08) brightness(0.99)';
+  ctx.drawImage(img as CanvasImageSource, 0, 0, w, h);
+  ctx.filter = 'none';
+
+  // Gentle 3x3 unsharp-mask pass (clamped cleanly) for crisp silkscreen typography
+  try {
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const src = imgData.data;
+    const out = new Uint8ClampedArray(src);
+    const amount = isLightPanel ? 0.30 : 0.18;
+    const stride = w * 4;
+
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * stride;
+      for (let x = 1; x < w - 1; x++) {
+        const idx = row + x * 4;
+        for (let c = 0; c < 3; c++) {
+          const center = src[idx + c];
+          const avg =
+            (src[idx - 4 + c] +
+              src[idx + 4 + c] +
+              src[idx - stride + c] +
+              src[idx + stride + c]) *
+            0.25;
+          const sharp = center + (center - avg) * amount;
+          out[idx + c] = sharp < 0 ? 0 : sharp > 255 ? 255 : sharp;
+        }
+      }
+    }
+    imgData.data.set(out);
+    ctx.putImageData(imgData, 0, 0);
+  } catch {
+    // Ignore CORS-tainted canvas edge cases (local public assets are same-origin)
+  }
+
+  const enhanced = new THREE.CanvasTexture(canvas);
+  enhanced.colorSpace = THREE.SRGBColorSpace;
+  enhanced.anisotropy = Math.min(16, Math.max(8, maxAnisotropy));
+  enhanced.minFilter = THREE.LinearMipmapLinearFilter;
+  enhanced.magFilter = THREE.LinearFilter;
+  enhanced.generateMipmaps = true;
+  enhanced.needsUpdate = true;
+
+  enhancedFaceplateCache.set(key, enhanced);
+  return enhanced;
+}
+
 /**
  * Renders the single faceplate BoxGeometry with the real orthographic reference photo
  * mapped DIRECTLY onto the +Z front face (material-4) — zero overlapping planes, zero Z-fighting!
@@ -157,6 +244,7 @@ function TexturedFaceplateBox({
   widthMm,
   heightMm,
   panelThickness,
+  panelFinish,
   pal,
   xrayMode,
 }: {
@@ -164,15 +252,20 @@ function TexturedFaceplateBox({
   widthMm: number;
   heightMm: number;
   panelThickness: number;
+  panelFinish: PanelFinish;
   pal: ReturnType<typeof getPanelPalette>;
   xrayMode: boolean;
 }) {
-  const tex = useTexture(url);
-  useEffect(() => {
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    tex.needsUpdate = true;
-  }, [tex]);
+  const { gl } = useThree();
+  const rawTex = useTexture(url);
+  const maxAniso = gl.capabilities.getMaxAnisotropy();
+
+  const tex = useMemo(
+    () => getEnhancedFaceplateTexture(rawTex, url, panelFinish, maxAniso),
+    [rawTex, url, panelFinish, maxAniso],
+  );
+
+  const isLightPanel = panelFinish === 'aluminum' || panelFinish === 'white_powder';
 
   return (
     <mesh position={[0, 0, -panelThickness / 2]} castShadow receiveShadow>
@@ -209,12 +302,14 @@ function TexturedFaceplateBox({
         transparent={xrayMode}
         opacity={xrayMode ? 0.38 : 1}
       />
-      {/* Front +Z face: single geometry face, zero overlap, zero flicker */}
+      {/* Front +Z face: low envMap glare + satin roughness keeps silkscreen ink rich & razor-sharp */}
       <meshStandardMaterial
         attach="material-4"
         map={tex}
-        metalness={pal.metalness * 0.25}
-        roughness={Math.min(0.62, pal.roughness + 0.16)}
+        color={isLightPanel ? '#e5e9ef' : '#f4f6f9'}
+        metalness={isLightPanel ? 0.1 : 0.06}
+        roughness={isLightPanel ? 0.64 : 0.56}
+        envMapIntensity={0.24}
         transparent={xrayMode}
         opacity={xrayMode ? 0.38 : 1}
       />
@@ -309,6 +404,7 @@ export function ModuleAssembly({
             widthMm={widthMm}
             heightMm={heightMm}
             panelThickness={panelThickness}
+            panelFinish={mod.panelFinish}
             pal={pal}
             xrayMode={xrayMode}
           />
@@ -336,12 +432,12 @@ export function ModuleAssembly({
         </mesh>
       )}
 
-      {/* Rear PCB assembly + depth clearance volume (extends into -Z) */}
+      {/* Rear PCB assembly + depth clearance volume (extends into -Z). Near-black so gaps beside modules read as the dark case interior. */}
       <mesh position={[0, 0, -panelThickness - pcbDepth / 2]} castShadow>
         <boxGeometry args={[pcbWidth, pcbHeight, pcbDepth]} />
         <meshStandardMaterial
           {...resolveMaterialProps(mode, {
-            color: xrayMode ? '#0ea5e9' : '#14532d',
+            color: xrayMode ? '#0ea5e9' : '#121315',
             metalness: 0.2,
             roughness: 0.6,
             transparent: xrayMode,

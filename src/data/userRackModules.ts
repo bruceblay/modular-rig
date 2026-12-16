@@ -477,8 +477,8 @@ export const USER_RACK_MODULES: ModuleSpec[] = [
       { id: 'in_r', part: 'jack_thonkiconn_slotted', xMm: 19.3, yMm: 14.85, label: 'IN R', role: 'audio_in' },
       { id: 'next', part: 'jack_thonkiconn_slotted', xMm: 31.8, yMm: 14.85, label: 'NEXT', role: 'gate_in' },
       { id: 'gate', part: 'jack_thonkiconn_slotted', xMm: 44.3, yMm: 14.85, label: 'GATE', role: 'gate_in' },
-      { id: 'cv_a', part: 'jack_thonkiconn_slotted', xMm: 56.8, yMm: 14.85, label: 'A', role: 'gate_out' },
-      { id: 'cv_b', part: 'jack_thonkiconn_slotted', xMm: 69.3, yMm: 14.85, label: 'B', role: 'gate_out' },
+      { id: 'cv_a', part: 'jack_thonkiconn_slotted', xMm: 56.8, yMm: 14.85, label: 'A', role: 'cv_out' },
+      { id: 'cv_b', part: 'jack_thonkiconn_slotted', xMm: 69.3, yMm: 14.85, label: 'B', role: 'cv_out' },
       { id: 'out_l', part: 'jack_thonkiconn_slotted', xMm: 82.3, yMm: 14.85, label: 'OUT L', role: 'audio_out' },
       { id: 'out_r', part: 'jack_thonkiconn_slotted', xMm: 94.8, yMm: 14.85, label: 'OUT R', role: 'audio_out' },
 

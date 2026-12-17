@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  HardwareInteractionContext,
-  type ActiveControlReadout,
-} from './components3d/interaction.ts'
+import { HardwareInteractionContext } from './components3d/interaction.ts'
 import {
   BRUCE_DEFAULT_LAYOUT,
   BRUCE_DEFAULT_PATCHES,
@@ -80,8 +77,8 @@ export default function App() {
   })
 
   const [cameraLocked, setCameraLocked] = useState(false)
-  const [activeControl, setActiveControl] = useState<ActiveControlReadout | null>(null)
   const [patchNotice, setPatchNotice] = useState<PatchWarningBanner | null>(null)
+  const noopSetActiveControl = useCallback(() => {}, [])
   const noticeTimerRef = useRef<number | null>(null)
 
   const setSurface = useCallback((next: SurfaceMode) => {
@@ -220,7 +217,7 @@ export default function App() {
 
   return (
     <HardwareInteractionContext.Provider
-      value={{ setCameraLocked, setActiveControl }}
+      value={{ setCameraLocked, setActiveControl: noopSetActiveControl }}
     >
       <div
         className={`studio3d ${surface === 'wood' ? 'is-wood' : ''} ${
@@ -251,20 +248,8 @@ export default function App() {
           onPatchWarning={handlePatchWarning}
         />
 
-        {/* Minimal floating readout pill while touching a knob, fader, switch, or jack */}
-        {activeControl && (
-          <div className="hud-pill" aria-live="polite">
-            <span className={`hud-dot ${activeControl.state === 'active' ? 'active' : ''}`} />
-            {activeControl.moduleName && (
-              <span className="hud-mod">{activeControl.moduleName}</span>
-            )}
-            <span className="hud-label">{activeControl.label}</span>
-            <span className="hud-val">{activeControl.formattedValue}</span>
-          </div>
-        )}
-
         {/* Brief subtle notice if a visitor patches an incompatible or conflicting jack */}
-        {!activeControl && patchNotice && (
+        {patchNotice && (
           <div className={`hud-pill hud-pill--${patchNotice.severity}`} role="status">
             <span className="hud-dot active" />
             <span className="hud-label">{patchNotice.headline}</span>

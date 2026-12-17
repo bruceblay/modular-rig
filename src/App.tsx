@@ -50,7 +50,6 @@ const CAMERA_PRESETS: { id: CameraPreset; label: string }[] = [
   { id: 'front', label: 'front' },
   { id: 'buchla', label: '296t' },
   { id: 'low', label: 'low' },
-  { id: 'rear', label: 'rear' },
 ]
 
 export default function App() {

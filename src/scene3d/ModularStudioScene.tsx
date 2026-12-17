@@ -27,7 +27,7 @@ import type { RackPlacement } from '../schema/rackLayout.ts'
 import { bootFrameDrawn, bootWith3DTextures } from '../ui/boot'
 import type { PlacedProp } from '../ui/deskProps.ts'
 
-export type CameraPreset = 'desk' | 'front' | 'buchla' | 'low' | 'rear'
+export type CameraPreset = 'desk' | 'front' | 'buchla' | 'low'
 export type SurfaceMode = 'studio' | 'wood'
 
 function createRoundedTopPlane(w: number, d: number, r: number, segs = 8): THREE.ShapeGeometry {
@@ -78,12 +78,6 @@ function getCameraPose(
     return {
       pos: new THREE.Vector3(34 * narrow, 18.5, 62 * narrow),
       target: new THREE.Vector3(-1, 13.5, 0.5),
-    }
-  }
-  if (preset === 'rear') {
-    return {
-      pos: new THREE.Vector3(-28 * narrow, 32, -64 * narrow),
-      target: new THREE.Vector3(0, 14, -2),
     }
   }
   // 'desk' hero POV: frames RackBrute 6U, Buchla 296t, desk props, and surrounding studio room
